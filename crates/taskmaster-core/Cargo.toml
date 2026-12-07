@@ -1,0 +1,16 @@
+[package]
+name = "taskmaster-core"
+version = "0.1.0"
+edition = "2024"
+description = "Core domain logic and persistence for Taskmaster"
+
+[dependencies]
+chrono = "0.4.45"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+rusqlite_migration = "2.9.0"
+serde = { version = "1.0.229", features = ["derive"] }
+thiserror = "2.0.21"
+ulid = "3.0.0"
+
+[dev-dependencies]
+tempfile = "3.27.0"

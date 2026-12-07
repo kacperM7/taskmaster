@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!src-tauri", "!dist"]
+    "includes": ["**", "!src-tauri", "!dist", "!target", "!crates", "!Cargo.toml", "!Cargo.lock"]
   },
   "formatter": {
     "enabled": true,
