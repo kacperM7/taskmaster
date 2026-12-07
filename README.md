@@ -15,6 +15,12 @@ npm install
 npm run tauri dev
 ```
 
+The database lives in the platform app-data directory (`~/Library/Application Support/com.taskmaster.app/taskmaster.db` on macOS). Set `TASKMASTER_DB` to use a scratch database instead:
+
+```sh
+TASKMASTER_DB=/tmp/taskmaster-dev.db npm run tauri dev
+```
+
 ## Checks
 
 ```sh
