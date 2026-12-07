@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local runtime data
+data/
+*.db
+*.db-*
+
+# Local handoff notes (kept out of git on purpose)
+PROGRESS.md
