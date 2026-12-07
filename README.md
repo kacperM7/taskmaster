@@ -6,7 +6,7 @@ A personal task manager: local-first, zero setup, one native window. Built with 
 
 - macOS with Xcode Command Line Tools (`xcode-select --install`)
 - Node 24 (`fnm`/`.nvmrc` is used on the dev machine)
-- Rust stable with `clippy` and `rustfmt`
+- Rust (pinned by `rust-toolchain.toml`) with `clippy` and `rustfmt`
 
 ## Development
 
@@ -18,8 +18,10 @@ npm run tauri dev
 ## Checks
 
 ```sh
-npm run check   # Biome lint/format check, TypeScript, Vitest
-npm run build   # production frontend build
+npm run check        # everything below
+npm run check:web    # Biome lint/format check, TypeScript, Vitest
+npm run check:rust   # cargo fmt --check, clippy (-D warnings), core tests
+npm run build        # production frontend build
 ```
 
 ## Project layout
@@ -27,7 +29,7 @@ npm run build   # production frontend build
 ```
 src/                 React UI
 src-tauri/           Tauri shell + Rust commands (thin; logic lives in crates/taskmaster-core)
-crates/              Rust core (added in Step 4)
+crates/              Rust core (taskmaster-core): model, store, service, migrations
 ```
 
 ## Docs

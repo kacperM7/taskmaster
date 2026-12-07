@@ -12,7 +12,9 @@
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "test": "vitest run",
-    "check": "biome ci . && tsc --noEmit && vitest run"
+    "check:web": "biome ci . && tsc --noEmit && vitest run",
+    "check:rust": "cargo fmt --all --check && cargo clippy -p taskmaster-core --all-targets -- -D warnings && cargo test -p taskmaster-core",
+    "check": "npm run check:web && npm run check:rust"
   },
   "engines": {
     "node": ">=24"
