@@ -12,6 +12,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
     setStatus: vi.fn(),
     updateTask: vi.fn(),
     archiveTask: vi.fn(),
+    reorderTask: vi.fn(),
     viewCounts: vi.fn(),
   };
 });
@@ -153,6 +154,61 @@ describe("updateTask", () => {
 
     expect(useTaskStore.getState().tasks[0]?.title).toBe("Changed on the server");
     expect(useTaskStore.getState().error).toContain("changed elsewhere");
+  });
+});
+
+describe("moveTask", () => {
+  function threeTasks(): Task[] {
+    return [
+      makeTask({ id: "a", title: "a", sort_order: 1024 }),
+      makeTask({ id: "b", title: "b", sort_order: 2048 }),
+      makeTask({ id: "c", title: "c", sort_order: 3072 }),
+    ];
+  }
+
+  it("reorders optimistically and anchors the drop after the previous row", async () => {
+    useTaskStore.setState({ tasks: threeTasks() });
+    vi.mocked(api.reorderTask).mockResolvedValue(
+      makeTask({ id: "c", title: "c", sort_order: 1536, rev: 1 }),
+    );
+
+    await useTaskStore.getState().moveTask("c", "b");
+
+    expect(api.reorderTask).toHaveBeenCalledWith("c", { afterId: "a" });
+    expect(useTaskStore.getState().tasks.map((task) => task.id)).toEqual(["a", "c", "b"]);
+    expect(useTaskStore.getState().tasks[1]?.rev).toBe(1);
+  });
+
+  it("uses beforeId when the task moves to the top", async () => {
+    useTaskStore.setState({ tasks: threeTasks() });
+    vi.mocked(api.reorderTask).mockResolvedValue(
+      makeTask({ id: "c", title: "c", sort_order: 0, rev: 1 }),
+    );
+
+    await useTaskStore.getState().moveTask("c", "a");
+
+    expect(api.reorderTask).toHaveBeenCalledWith("c", { beforeId: "a" });
+    expect(useTaskStore.getState().tasks.map((task) => task.id)).toEqual(["c", "a", "b"]);
+  });
+
+  it("restores the previous order when the backend rejects the move", async () => {
+    useTaskStore.setState({ tasks: threeTasks() });
+    vi.mocked(api.reorderTask).mockRejectedValue(
+      new ApiError("invalid", "cannot reorder an archived task"),
+    );
+
+    await useTaskStore.getState().moveTask("c", "a");
+
+    expect(useTaskStore.getState().tasks.map((task) => task.id)).toEqual(["a", "b", "c"]);
+    expect(useTaskStore.getState().error).toContain("cannot reorder");
+  });
+
+  it("ignores drops that do not change the position", async () => {
+    useTaskStore.setState({ tasks: threeTasks() });
+
+    await useTaskStore.getState().moveTask("b", "b");
+
+    expect(api.reorderTask).not.toHaveBeenCalled();
   });
 });
 

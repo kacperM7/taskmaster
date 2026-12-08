@@ -1,3 +1,12 @@
+import {
+  closestCenter,
+  DndContext,
+  type DragEndEvent,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { TaskRow } from "@/components/TaskRow";
 import type { View } from "@/lib/api";
 import { useTaskStore } from "@/store/tasks";
@@ -21,6 +30,9 @@ export function TaskList() {
   const loading = useTaskStore((state) => state.loading);
   const view = useTaskStore((state) => state.view);
   const query = useTaskStore((state) => state.query);
+  const moveTask = useTaskStore((state) => state.moveTask);
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   if (loading && tasks.length === 0) {
     return <p className="py-8 text-sm text-neutral-500">Loading tasks…</p>;
@@ -39,14 +51,28 @@ export function TaskList() {
     );
   }
 
-  const showHandle = view === "inbox";
+  // Ordering only makes sense on the complete Inbox list: filtered views have
+  // no well-defined neighbors for a drop.
+  const sortable = view === "inbox" && query.trim() === "";
   const readOnly = view === "archived";
 
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over || active.id === over.id) {
+      return;
+    }
+    void moveTask(String(active.id), String(over.id));
+  }
+
   return (
-    <ul aria-label="Tasks" className="flex flex-col">
-      {tasks.map((task) => (
-        <TaskRow key={task.id} readOnly={readOnly} showHandle={showHandle} task={task} />
-      ))}
-    </ul>
+    <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd} sensors={sensors}>
+      <SortableContext items={tasks.map((task) => task.id)} strategy={verticalListSortingStrategy}>
+        <ul aria-label="Tasks" className="flex flex-col">
+          {tasks.map((task) => (
+            <TaskRow key={task.id} readOnly={readOnly} sortable={sortable} task={task} />
+          ))}
+        </ul>
+      </SortableContext>
+    </DndContext>
   );
 }

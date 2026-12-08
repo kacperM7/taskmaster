@@ -1,11 +1,13 @@
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import type { Task } from "@/lib/api";
 import { formatDueDate, isOverdue, priorityLabel } from "@/lib/format";
 import { nextStatus, useTaskStore } from "@/store/tasks";
 
 interface TaskRowProps {
   task: Task;
-  /** The drag handle is only meaningful in the unfiltered Inbox (step 10). */
-  showHandle: boolean;
+  /** Dragging is only enabled in the unfiltered Inbox. */
+  sortable: boolean;
   /** Archived rows are read-only for now. */
   readOnly: boolean;
 }
@@ -32,10 +34,17 @@ function statusButtonClass(status: Task["status"]): string {
   }
 }
 
-export function TaskRow({ task, showHandle, readOnly }: TaskRowProps) {
+export function TaskRow({ task, sortable, readOnly }: TaskRowProps) {
   const toggleStatus = useTaskStore((state) => state.toggleStatus);
   const select = useTaskStore((state) => state.select);
   const selected = useTaskStore((state) => state.selectedId === task.id);
+
+  // A pending optimistic task has no server id yet, so it cannot be reordered.
+  const canDrag = sortable && !task.id.startsWith("pending-");
+  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: task.id,
+    disabled: !canDrag,
+  });
 
   const done = task.status === "done";
   const due = task.due_at ? formatDueDate(task.due_at) : null;
@@ -47,12 +56,22 @@ export function TaskRow({ task, showHandle, readOnly }: TaskRowProps) {
     <li
       className={`group flex items-center gap-3 border-b border-neutral-900 ${
         selected ? "bg-neutral-900/80" : ""
-      }`}
+      } ${isDragging ? "relative z-10 bg-neutral-900 shadow-lg shadow-black/40" : ""}`}
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+      }}
     >
-      {showHandle ? (
+      {sortable ? (
         <span
+          {...listeners}
           aria-hidden="true"
-          className="cursor-grab select-none pl-1 text-neutral-700 transition-colors group-hover:text-neutral-500"
+          className={`shrink-0 touch-none pl-1 text-neutral-700 transition-colors ${
+            canDrag
+              ? "cursor-grab hover:text-neutral-400 active:cursor-grabbing"
+              : "cursor-not-allowed opacity-40"
+          }`}
         >
           ⠿
         </span>

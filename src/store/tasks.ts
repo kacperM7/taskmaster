@@ -4,6 +4,7 @@ import {
   archiveTask as archiveTaskRequest,
   createTask,
   listTasks,
+  reorderTask as reorderTaskRequest,
   type Status,
   setStatus,
   type Task,
@@ -103,6 +104,8 @@ interface TaskState {
   refreshCounts: () => Promise<void>;
   updateTask: (id: string, patch: TaskPatchInput) => Promise<boolean>;
   archiveTask: (id: string) => Promise<boolean>;
+  /** Moves a task to `overId`'s slot (drag ordering, Inbox only). */
+  moveTask: (id: string, overId: string) => Promise<void>;
   clearError: () => void;
 }
 
@@ -262,6 +265,39 @@ export const useTaskStore = create<TaskState>()((set, get) => ({
     }
   },
 
+  moveTask: async (id, overId) => {
+    const before = get().tasks;
+    const from = before.findIndex((task) => task.id === id);
+    const to = before.findIndex((task) => task.id === overId);
+    if (from < 0 || to < 0 || from === to) {
+      return;
+    }
+    if (id.startsWith("pending-") || overId.startsWith("pending-")) {
+      return;
+    }
+
+    const reordered = moveItem(before, from, to);
+    const index = reordered.findIndex((task) => task.id === id);
+    const previous = reordered[index - 1]?.id;
+    const next = reordered[index + 1]?.id;
+    if (!previous && !next) {
+      return;
+    }
+
+    set({ tasks: reordered, error: null });
+    try {
+      const updated = await reorderTaskRequest(
+        id,
+        previous ? { afterId: previous } : { beforeId: next },
+      );
+      set((state) => ({
+        tasks: state.tasks.map((task) => (task.id === id ? updated : task)),
+      }));
+    } catch (cause) {
+      set({ tasks: before, error: messageOf(cause) });
+    }
+  },
+
   clearError: () => set({ error: null }),
 }));
 
@@ -287,6 +323,16 @@ async function resyncAfterConflict(set: SetState, get: GetState, cause: ApiError
   } catch {
     // Keep the conflict message; the next manual refresh will retry.
   }
+}
+
+function moveItem<T>(items: T[], from: number, to: number): T[] {
+  const next = [...items];
+  const [moved] = next.splice(from, 1);
+  if (moved === undefined) {
+    return items;
+  }
+  next.splice(to, 0, moved);
+  return next;
 }
 
 function optimisticTask(title: string, tasks: Task[]): Task {

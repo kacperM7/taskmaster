@@ -37,10 +37,12 @@ export function TaskDetail({ task }: { task: Task }) {
 
   const [draft, setDraft] = useState<Draft>(() => draftFrom(task));
   const [saving, setSaving] = useState(false);
+  const [confirmingArchive, setConfirmingArchive] = useState(false);
 
   // Re-seed the form when the stored task changes (own save or conflict resync).
   useEffect(() => {
     setDraft(draftFrom(task));
+    setConfirmingArchive(false);
   }, [task]);
 
   useEffect(() => {
@@ -84,12 +86,12 @@ export function TaskDetail({ task }: { task: Task }) {
   }
 
   async function archive() {
-    if (!window.confirm("Archive this task?")) {
-      return;
-    }
     setSaving(true);
-    await archiveTask(task.id);
+    const archived = await archiveTask(task.id);
     setSaving(false);
+    if (!archived) {
+      setConfirmingArchive(false);
+    }
   }
 
   return (
@@ -190,14 +192,36 @@ export function TaskDetail({ task }: { task: Task }) {
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t border-neutral-800 pt-3">
-          <button
-            className="rounded px-2 py-1 text-xs text-red-400 hover:bg-red-950/40 hover:text-red-300"
-            disabled={saving}
-            onClick={() => void archive()}
-            type="button"
-          >
-            Archive
-          </button>
+          {confirmingArchive ? (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-neutral-400">Archive?</span>
+              <button
+                className="rounded px-2 py-1 text-xs text-neutral-400 hover:text-neutral-200"
+                disabled={saving}
+                onClick={() => setConfirmingArchive(false)}
+                type="button"
+              >
+                Cancel
+              </button>
+              <button
+                className="rounded px-2 py-1 text-xs text-red-400 hover:bg-red-950/40 hover:text-red-300 disabled:opacity-50"
+                disabled={saving}
+                onClick={() => void archive()}
+                type="button"
+              >
+                Archive
+              </button>
+            </div>
+          ) : (
+            <button
+              className="rounded px-2 py-1 text-xs text-red-400 hover:bg-red-950/40 hover:text-red-300"
+              disabled={saving}
+              onClick={() => setConfirmingArchive(true)}
+              type="button"
+            >
+              Archive
+            </button>
+          )}
 
           <div className="flex items-center gap-3">
             {dirty ? <span className="text-xs text-neutral-500">Unsaved changes</span> : null}
