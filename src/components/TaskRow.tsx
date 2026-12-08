@@ -26,6 +26,9 @@ function statusButtonClass(status: Task["status"]): string {
 
 export function TaskRow({ task }: { task: Task }) {
   const toggleStatus = useTaskStore((state) => state.toggleStatus);
+  const select = useTaskStore((state) => state.select);
+  const selected = useTaskStore((state) => state.selectedId === task.id);
+
   const done = task.status === "done";
   const due = task.due_at ? formatDueDate(task.due_at) : null;
   const overdue = task.due_at ? isOverdue(task.due_at) : false;
@@ -33,10 +36,14 @@ export function TaskRow({ task }: { task: Task }) {
   const next = nextStatus(task.status);
 
   return (
-    <li className="group flex items-center gap-3 border-b border-neutral-900 px-1 py-2">
+    <li
+      className={`group flex items-center gap-3 border-b border-neutral-900 ${
+        selected ? "bg-neutral-900/80" : ""
+      }`}
+    >
       <span
         aria-hidden="true"
-        className="cursor-grab select-none text-neutral-700 transition-colors group-hover:text-neutral-500"
+        className="cursor-grab select-none pl-1 text-neutral-700 transition-colors group-hover:text-neutral-500"
       >
         ⠿
       </span>
@@ -50,33 +57,41 @@ export function TaskRow({ task }: { task: Task }) {
         {done ? "✓" : task.status === "doing" ? "◐" : "✓"}
       </button>
 
-      <span
-        className={`min-w-0 flex-1 truncate text-sm ${
-          done ? "text-neutral-500 line-through" : "text-neutral-100"
-        }`}
+      <button
+        aria-label={`Open details for ${task.title}`}
+        aria-pressed={selected}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded py-2 pr-1 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-neutral-600"
+        onClick={() => select(task.id)}
+        type="button"
       >
-        {task.title}
-      </span>
-
-      {priority ? (
-        <span className="flex shrink-0 items-center gap-1.5 text-xs text-neutral-400">
-          <span
-            aria-hidden="true"
-            className={`h-1.5 w-1.5 rounded-full ${priorityDot(task.priority)}`}
-          />
-          {priority}
-        </span>
-      ) : null}
-
-      {due ? (
         <span
-          className={`w-20 shrink-0 text-right text-xs tabular-nums ${
-            overdue ? "text-red-400" : "text-neutral-500"
+          className={`min-w-0 flex-1 truncate text-sm ${
+            done ? "text-neutral-500 line-through" : "text-neutral-100"
           }`}
         >
-          {due}
+          {task.title}
         </span>
-      ) : null}
+
+        {priority ? (
+          <span className="flex shrink-0 items-center gap-1.5 text-xs text-neutral-400">
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 rounded-full ${priorityDot(task.priority)}`}
+            />
+            {priority}
+          </span>
+        ) : null}
+
+        {due ? (
+          <span
+            className={`w-20 shrink-0 text-right text-xs tabular-nums ${
+              overdue ? "text-red-400" : "text-neutral-500"
+            }`}
+          >
+            {due}
+          </span>
+        ) : null}
+      </button>
     </li>
   );
 }

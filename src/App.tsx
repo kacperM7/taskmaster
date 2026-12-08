@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { QuickAdd } from "@/components/QuickAdd";
 import { Sidebar } from "@/components/Sidebar";
+import { TaskDetail } from "@/components/TaskDetail";
 import { TaskList } from "@/components/TaskList";
 import { useTaskStore } from "@/store/tasks";
 
@@ -9,6 +10,9 @@ export default function App() {
   const error = useTaskStore((state) => state.error);
   const clearError = useTaskStore((state) => state.clearError);
   const load = useTaskStore((state) => state.load);
+  const selectedTask = useTaskStore(
+    (state) => state.tasks.find((task) => task.id === state.selectedId) ?? null,
+  );
 
   useEffect(() => {
     void load();
@@ -43,6 +47,8 @@ export default function App() {
           <TaskList />
         </main>
       </div>
+
+      {selectedTask ? <TaskDetail key={selectedTask.id} task={selectedTask} /> : null}
     </div>
   );
 }
