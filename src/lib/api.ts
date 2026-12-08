@@ -54,6 +54,15 @@ export interface Health {
   db_path: string;
 }
 
+/** Mirrors `taskmaster_core::ViewCounts`; search is not applied. */
+export interface ViewCounts {
+  inbox: number;
+  today: number;
+  doing: number;
+  done: number;
+  archived: number;
+}
+
 export type ApiErrorCode = "not_found" | "conflict" | "invalid" | "internal";
 
 /** An error returned by a Tauri command (see `src-tauri/src/error.rs`). */
@@ -101,6 +110,10 @@ export function health(): Promise<Health> {
 
 export function listTasks(filter: TaskFilter = {}): Promise<Task[]> {
   return call("list_tasks", { filter });
+}
+
+export function viewCounts(): Promise<ViewCounts> {
+  return call("view_counts");
 }
 
 export function getTask(id: string): Promise<Task | null> {

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use taskmaster_core::{DEFAULT_ACTOR, NewTask, Status, Task, TaskFilter, TaskPatch};
+use taskmaster_core::{DEFAULT_ACTOR, NewTask, Status, Task, TaskFilter, TaskPatch, ViewCounts};
 use tauri::State;
 
 use crate::{error::CommandError, state::AppState};
@@ -34,6 +34,12 @@ pub fn list_tasks(
 #[tauri::command]
 pub fn get_task(state: State<'_, AppState>, id: String) -> Result<Option<Task>, CommandError> {
     get(&state, &id)
+}
+
+#[tauri::command]
+pub fn view_counts(state: State<'_, AppState>) -> Result<ViewCounts, CommandError> {
+    let service = state.lock()?;
+    Ok(service.counts()?)
 }
 
 #[tauri::command]

@@ -2,6 +2,14 @@ import type { Task } from "@/lib/api";
 import { formatDueDate, isOverdue, priorityLabel } from "@/lib/format";
 import { nextStatus, useTaskStore } from "@/store/tasks";
 
+interface TaskRowProps {
+  task: Task;
+  /** The drag handle is only meaningful in the unfiltered Inbox (step 10). */
+  showHandle: boolean;
+  /** Archived rows are read-only for now. */
+  readOnly: boolean;
+}
+
 function priorityDot(priority: number): string {
   switch (priority) {
     case 3:
@@ -24,7 +32,7 @@ function statusButtonClass(status: Task["status"]): string {
   }
 }
 
-export function TaskRow({ task }: { task: Task }) {
+export function TaskRow({ task, showHandle, readOnly }: TaskRowProps) {
   const toggleStatus = useTaskStore((state) => state.toggleStatus);
   const select = useTaskStore((state) => state.select);
   const selected = useTaskStore((state) => state.selectedId === task.id);
@@ -41,16 +49,19 @@ export function TaskRow({ task }: { task: Task }) {
         selected ? "bg-neutral-900/80" : ""
       }`}
     >
-      <span
-        aria-hidden="true"
-        className="cursor-grab select-none pl-1 text-neutral-700 transition-colors group-hover:text-neutral-500"
-      >
-        ⠿
-      </span>
+      {showHandle ? (
+        <span
+          aria-hidden="true"
+          className="cursor-grab select-none pl-1 text-neutral-700 transition-colors group-hover:text-neutral-500"
+        >
+          ⠿
+        </span>
+      ) : null}
 
       <button
-        aria-label={`Mark as ${next}`}
-        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] leading-none transition-colors ${statusButtonClass(task.status)}`}
+        aria-label={readOnly ? undefined : `Mark as ${next}`}
+        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] leading-none transition-colors disabled:cursor-default ${statusButtonClass(task.status)}`}
+        disabled={readOnly}
         onClick={() => void toggleStatus(task)}
         type="button"
       >
@@ -59,8 +70,9 @@ export function TaskRow({ task }: { task: Task }) {
 
       <button
         aria-label={`Open details for ${task.title}`}
-        aria-pressed={selected}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded py-2 pr-1 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-neutral-600"
+        aria-pressed={readOnly ? undefined : selected}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded py-2 pr-1 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-neutral-600 disabled:cursor-default"
+        disabled={readOnly}
         onClick={() => select(task.id)}
         type="button"
       >

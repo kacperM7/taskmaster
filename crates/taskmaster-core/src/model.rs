@@ -47,6 +47,16 @@ pub enum View {
     Archived,
 }
 
+/// Number of tasks in each view (search is not applied).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+pub struct ViewCounts {
+    pub inbox: i64,
+    pub today: i64,
+    pub doing: i64,
+    pub done: i64,
+    pub archived: i64,
+}
+
 /// A task as stored and returned to clients.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Task {

@@ -19,6 +19,7 @@ pub fn run() {
             commands::health,
             commands::list_tasks,
             commands::get_task,
+            commands::view_counts,
             commands::create_task,
             commands::update_task,
             commands::set_status,

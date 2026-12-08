@@ -390,6 +390,48 @@ fn reorder_renormalizes_after_many_midpoint_inserts() {
 }
 
 #[test]
+fn view_counts_match_each_view() {
+    let mut svc = service();
+    create(&mut svc, "inbox only");
+
+    let doing = create(&mut svc, "in progress");
+    svc.set_status(&doing.id, Status::Doing, doing.rev, "user")
+        .unwrap();
+
+    let done = create(&mut svc, "finished");
+    svc.set_status(&done.id, Status::Done, done.rev, "user")
+        .unwrap();
+
+    svc.create(
+        NewTask {
+            title: "overdue".into(),
+            notes: None,
+            priority: None,
+            due_at: Some(local_noon(-2)),
+        },
+        "user",
+    )
+    .unwrap();
+
+    let archived = create(&mut svc, "archived");
+    svc.archive(&archived.id, archived.rev, "user").unwrap();
+
+    let counts = svc.counts().unwrap();
+    assert_eq!(counts.inbox, 4);
+    assert_eq!(counts.today, 1);
+    assert_eq!(counts.doing, 1);
+    assert_eq!(counts.done, 1);
+    assert_eq!(counts.archived, 1);
+}
+
+#[test]
+fn view_counts_are_zero_on_an_empty_database() {
+    let svc = service();
+    let counts = svc.counts().unwrap();
+    assert_eq!(counts, taskmaster_core::ViewCounts::default());
+}
+
+#[test]
 fn persists_across_reopen_and_reruns_migrations_safely() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("taskmaster.db");

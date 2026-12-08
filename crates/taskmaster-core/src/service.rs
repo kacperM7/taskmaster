@@ -4,7 +4,7 @@ use rusqlite::Connection;
 use ulid::Ulid;
 
 use crate::error::{Error, Result};
-use crate::model::{NewTask, Status, Task, TaskFilter, TaskPatch};
+use crate::model::{NewTask, Status, Task, TaskFilter, TaskPatch, ViewCounts};
 use crate::store::{self, ORDER_STEP};
 use crate::time::{normalize_utc, now_iso};
 
@@ -30,6 +30,10 @@ impl TaskService {
 
     pub fn list(&self, filter: &TaskFilter) -> Result<Vec<Task>> {
         store::list(&self.conn, filter)
+    }
+
+    pub fn counts(&self) -> Result<ViewCounts> {
+        store::counts(&self.conn)
     }
 
     pub fn get(&self, id: &str) -> Result<Option<Task>> {

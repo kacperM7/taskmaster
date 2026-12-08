@@ -12,6 +12,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
     setStatus: vi.fn(),
     updateTask: vi.fn(),
     archiveTask: vi.fn(),
+    viewCounts: vi.fn(),
   };
 });
 
@@ -37,7 +38,22 @@ function makeTask(overrides: Partial<Task> = {}): Task {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  useTaskStore.setState({ tasks: [], selectedId: null, loading: false, error: null });
+  vi.mocked(api.viewCounts).mockResolvedValue({
+    inbox: 0,
+    today: 0,
+    doing: 0,
+    done: 0,
+    archived: 0,
+  });
+  useTaskStore.setState({
+    tasks: [],
+    selectedId: null,
+    view: "inbox",
+    query: "",
+    counts: { inbox: 0, today: 0, doing: 0, done: 0, archived: 0 },
+    loading: false,
+    error: null,
+  });
 });
 
 describe("create", () => {
@@ -72,6 +88,34 @@ describe("create", () => {
     const blank = useTaskStore.getState().create("");
     await expect(blank).resolves.toBe(false);
     expect(useTaskStore.getState().tasks).toHaveLength(0);
+  });
+});
+
+describe("load", () => {
+  it("sends the active view and search term to the backend", async () => {
+    vi.mocked(api.listTasks).mockResolvedValue([]);
+    useTaskStore.setState({ view: "doing", query: "milk" });
+
+    await useTaskStore.getState().load();
+
+    expect(api.listTasks).toHaveBeenCalledWith({ view: "doing", query: "milk" });
+  });
+
+  it("stores counts returned with the list and drops a stale selection", async () => {
+    vi.mocked(api.listTasks).mockResolvedValue([]);
+    vi.mocked(api.viewCounts).mockResolvedValue({
+      inbox: 2,
+      today: 1,
+      doing: 1,
+      done: 0,
+      archived: 3,
+    });
+    useTaskStore.setState({ selectedId: "task-1" });
+
+    await useTaskStore.getState().load();
+
+    expect(useTaskStore.getState().counts.archived).toBe(3);
+    expect(useTaskStore.getState().selectedId).toBeNull();
   });
 });
 

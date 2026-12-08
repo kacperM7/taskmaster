@@ -4,7 +4,7 @@ use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
 use rusqlite_migration::{M, Migrations};
 
 use crate::error::{Error, Result};
-use crate::model::{Status, Task, TaskFilter, View};
+use crate::model::{Status, Task, TaskFilter, View, ViewCounts};
 use crate::time::tomorrow_start_iso;
 
 /// Spacing between adjacent tasks when appending or renormalizing.
@@ -107,6 +107,33 @@ pub fn list(conn: &Connection, filter: &TaskFilter) -> Result<Vec<Task>> {
         tasks.push(row?);
     }
     Ok(tasks)
+}
+
+/// Counts for the sidebar, matching the definitions used by [`list`].
+pub fn counts(conn: &Connection) -> Result<ViewCounts> {
+    let tomorrow = tomorrow_start_iso();
+    conn.query_row(
+        "SELECT
+            COALESCE(SUM(CASE WHEN archived_at IS NULL THEN 1 ELSE 0 END), 0),
+            COALESCE(SUM(CASE WHEN archived_at IS NULL
+                              AND due_at IS NOT NULL
+                              AND due_at < ?1 THEN 1 ELSE 0 END), 0),
+            COALESCE(SUM(CASE WHEN archived_at IS NULL AND status = 'doing' THEN 1 ELSE 0 END), 0),
+            COALESCE(SUM(CASE WHEN archived_at IS NULL AND status = 'done' THEN 1 ELSE 0 END), 0),
+            COALESCE(SUM(CASE WHEN archived_at IS NOT NULL THEN 1 ELSE 0 END), 0)
+         FROM tasks",
+        [tomorrow],
+        |row| {
+            Ok(ViewCounts {
+                inbox: row.get(0)?,
+                today: row.get(1)?,
+                doing: row.get(2)?,
+                done: row.get(3)?,
+                archived: row.get(4)?,
+            })
+        },
+    )
+    .map_err(Into::into)
 }
 
 pub fn insert(conn: &Connection, task: &Task) -> Result<()> {
